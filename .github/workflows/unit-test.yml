@@ -1,0 +1,31 @@
+name: Unit Tests
+
+on:
+  pull_request:
+  push:
+    branches: [development, master]
+
+permissions:
+  contents: read
+
+jobs:
+  rspec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      # The specs read lib/data/regions.json, which is git-ignored and normally
+      # downloaded when the gem is installed.
+      - name: Download region data
+        run: bundle exec ruby -e 'require "./lib/contentstack"; Contentstack::Endpoint.refresh_regions'
+      - name: Run specs
+        # All HTTP is stubbed with WebMock, so any non-empty values work.
+        env:
+          API_KEY: dummy
+          DELIVERY_TOKEN: dummy
+          ENVIRONMENT: dummy
+        run: bundle exec rspec
